@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year 2027</title>
+<link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css">
+<script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#06081a; }
+  canvas { display:block; touch-action:none; cursor:pointer; }
+  #text { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+          justify-content:center; text-align:center; padding:0 16px; box-sizing:border-box;
+          color:#fff; font-family:system-ui, sans-serif; pointer-events:none;
+          text-shadow:0 0 18px #7aa2ff; }
+  h1 { font-size:clamp(2rem, 8vw, 4.5rem); margin:0 0 12px; }
+  p  { font-size:clamp(1rem, 4.5vw, 1.6rem); margin:4px; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="text">
+  <h1 id="title">Goodbye, 2026</h1>
+  <p id="message">Loading Python...</p>
+</div>
+
+<script type="py">
+import math
+import random
+from pyscript import document, window
+from pyscript.ffi import create_proxy
+
+canvas = document.getElementById("sky")
+ctx = canvas.getContext("2d")
+title = document.getElementById("title")
+message = document.getElementById("message")
+particles = []
+frames = 0
+
+
+class Particle:
+    """One spark of a cracker."""
+
+    def __init__(self, x, y, color):
+        angle = random.uniform(0, math.tau)
+        speed = 7 * math.sqrt(random.random())
+        self.x, self.y = x, y
+        self.vx, self.vy = speed * math.cos(angle), speed * math.sin(angle)
+        self.color = color
+        self.life = random.randint(45, 80)
+
+    def update(self):
+        self.vx *= 0.97                      # air drag
+        self.vy = self.vy * 0.97 + 0.07      # gravity
+        self.x += self.vx
+        self.y += self.vy
+        self.life -= 1
+
+
+def burst(x, y):
+    color = f"hsl({random.randint(0, 359)}, 100%, 65%)"
+    particles.extend(Particle(x, y, color) for _ in range(90))
+    del particles[:-700]                     # keeps phones smooth
+
+
+def resize(event=None):
+    canvas.width, canvas.height = window.innerWidth, window.innerHeight
+
+
+def tap(event):
+    burst(event.clientX, event.clientY)
+    title.textContent = "Happy New Year 2027!"
+    message.textContent = "New life! New beginning!"
+
+
+def animate(timestamp=0):
+    global frames
+    frames += 1
+    ctx.fillStyle = "rgba(6, 8, 26, 0.25)"   # fading trails
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    if frames % 70 == 0:
+        burst(random.uniform(0.1, 0.9) * canvas.width,
+              random.uniform(0.1, 0.5) * canvas.height)
+    for p in particles:
+        p.update()
+        ctx.fillStyle = p.color
+        ctx.fillRect(p.x, p.y, 3, 3)
+    particles[:] = [p for p in particles if p.life > 0]
+    window.requestAnimationFrame(animate_proxy)
+
+
+animate_proxy = create_proxy(animate)
+window.addEventListener("resize", create_proxy(resize))
+window.addEventListener("pointerdown", create_proxy(tap))
+resize()
+message.textContent = "Tap anywhere to welcome 2027"
+animate()
+</script>
+</body>
+</html>
